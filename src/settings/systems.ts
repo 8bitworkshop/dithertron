@@ -182,6 +182,19 @@ export const SYSTEMS: (DithertronSettings | null)[] = [
         toNative: 'exportApple2HiresToHGR',
     },
     {
+        id: 'apple2.dblhires',
+        name: 'Apple //e (Double-Hires)',
+        width: 140,
+        height: 192,
+        scaleX: 2,
+        conv: 'DitheringCanvas',
+        // pixel value = lo-res color number; the export rotates it into the DHR dot pattern
+        pal: palettes.AP2LORES_RGB,
+        // double hi-res needs the //e's 80 columns and auxiliary RAM
+        idePlatform: 'apple2.enh',
+        toNative: 'exportApple2DblHiresToDHR',
+    },
+    {
         id: 'atari8.d',
         name: 'Atari ANTIC (Mode D)',
         width: 160,
@@ -1163,15 +1176,6 @@ export const SYSTEMS: (DithertronSettings | null)[] = [
         scaleX: 2,
         conv: 'DitheringCanvas',
         pal: palettes.TELETEXT_RGB,
-    },
-    {
-        id: 'apple2.dblhires',
-        name: 'Apple ][ (Double-Hires)',
-        width: 140,
-        height: 192,
-        scaleX: 2,
-        conv: 'DitheringCanvas',
-        pal: palettes.AP2LORES_RGB,
     },
     {
         id: 'appleiigs.320.16',

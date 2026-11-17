@@ -116,6 +116,40 @@ export function exportApple2HiresToHGR(img: PixelsAvailableMessage, settings: Di
     return data;
 }
 
+// Apple //e double hi-res: 140 x 192, every pixel any of the 16 colors. The
+// //e shows 560 dots per line, each line being 40 columns of an aux byte then a
+// main byte (7 dots each, the hi bit is ignored). A pixel is 4 consecutive dots,
+// first dot in the low bit, so 7 pixels fill an aux/main/aux/main group of 4
+// bytes. The 4-bit dot pattern is NOT the lo-res color number: it is that number
+// rotated right by one bit (yellow, lo-res 13 = 1101, is 1110; magenta 1 is 8;
+// dark blue 2 is 1; black and white are unchanged).
+//
+// The result is the main page followed by the aux page, both in the usual HGR
+// line order; the viewer copies the second half into aux RAM at $2000.
+export function exportApple2DblHiresToDHR(img: PixelsAvailableMessage, settings: DithertronSettings): Uint8Array {
+    runtime_assert(img.width == 140 && img.height == 192, "double hi-res expects 140x192");
+    var data = new Uint8Array(0x4000);
+    var srcofs = 0;
+    for (var y = 0; y < img.height; y++) {
+        var lineofs = (y & 7) * 0x400 + ((y >> 3) & 7) * 0x80 + (y >> 6) * 0x28;
+        for (var x = 0; x < img.width; x++) {
+            var lores = img.indexed[srcofs++] & 0xf; // AP2LORES_RGB index
+            var col = ((lores >> 1) | (lores << 3)) & 0xf; // DHR dot pattern
+            for (var b = 0; b < 4; b++) {
+                var dot = x * 4 + b; // 0..559
+                if (col & (1 << b)) {
+                    var column = (dot / 14) | 0;
+                    var k = dot % 14;
+                    // dots 0-6 of a column are the aux byte, 7-13 the main byte
+                    var page = k < 7 ? 0x2000 : 0;
+                    data[page + lineofs + column] |= 1 << (k % 7);
+                }
+            }
+        }
+    }
+    return data;
+}
+
 export function bitOverlayUint8Array(
     array: Uint8Array,
     offset: number,

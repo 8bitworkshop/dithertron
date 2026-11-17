@@ -199,6 +199,7 @@ previewed and/or downloaded as an image.
 * NES (4 color, 240 tiles) - 160 x 96, 4 out of 64 colors
 * MSX/Coleco (TMS9918A) - 256 x 192, 16 colors, 2 colors per 8x1 block
 * Apple ][ (Hires) - 140 x 192, 6 colors, 4 colors per 7x1 block
+* Apple //e (Double-Hires) - 140 x 192, 16 colors
 * Atari ANTIC (Mode D) - 160 x 96, 4 out of 256 colors
 * Atari ANTIC (Mode E) - 160 x 192, 4 out of 256 colors
 * Atari ANTIC (Mode F/10) - 80 x 192, 9 out of 256 colors
@@ -274,7 +275,6 @@ previewed and/or downloaded as an image.
 * Sega Master System - 176 x 144, 16 out of 64 colors
 * Sega Game Gear (full screen) - 160 x 144, 16 out of 4096 colors
 * BBC Micro (mode 2) - 160 x 256, 8 colors
-* Apple ][ (Double-Hires) - 140 x 192, 16 colors
 * Apple IIGS (16 colors) - 320 x 200, 16 out of 4096 colors
 * Fairchild Channel F - 102 x 58, 4 out of 4 colors
 * Mac 128K - 512 x 342, 2 colors

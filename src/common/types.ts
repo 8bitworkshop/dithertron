@@ -123,6 +123,9 @@ export interface DithertronSettings {
     fli?: Fli;
     customize?: any;
     toNative?: string;
+    // 8bitworkshop IDE platform for "Open in 8bitworkshop", when it is not just
+    // the system id up to the first dot (e.g. 'apple2.enh' for double hi-res).
+    idePlatform?: string;
     // Why the output can't be shown as-is on the real hardware (shown as a * and
     // tooltip in the UI). Leave unset for systems that are faithful, including
     // ones that simply don't have an exporter yet.

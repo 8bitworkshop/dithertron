@@ -551,7 +551,7 @@ async function gotoIDE() {
     if (!confirm("Open code sample with image in 8bitworkshop?")) return;
 
     //e.target.disabled = true;
-    var platform_id = dithertron.settings.id.split('.')[0];
+    var platform_id = dithertron.settings.idePlatform || dithertron.settings.id.split('.')[0];
     var htmlform = (document.forms as any)['ideForm'] as HTMLFormElement;
     var form = $(htmlform);
     form.empty();

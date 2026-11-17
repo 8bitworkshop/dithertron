@@ -6,6 +6,8 @@ import asm_c64_multi from "./asm/c64_multi.asm";
 // @ts-ignore
 import asm_apple2_hires from "./asm/apple2_hires.asm";
 // @ts-ignore
+import asm_apple2_dhr from "./asm/apple2_dhr.asm";
+// @ts-ignore
 import asm_nes from "./asm/nes.asm";
 // @ts-ignore
 import asm_nes_tiles from "./asm/nes_tiles.asm";
@@ -50,6 +52,10 @@ export function getFileViewerCode_c64_hires(): string {
 
 export function getFileViewerCode_apple2_hires(): string {
     return asm_apple2_hires;
+}
+
+export function getFileViewerCode_apple2_dblhires(): string {
+    return asm_apple2_dhr;
 }
 
 export function getFileViewerCode_nes(): string {

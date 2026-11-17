@@ -5,7 +5,23 @@ All notable changes to Dithertron are documented here. Versions follow the
 
 ## [Unreleased]
 
+### Added
+
+- **Apple //e (Double-Hires)** now has a native export and an 8bitworkshop
+  viewer. It stays 140 x 192 with any of 16 colors per pixel (a pixel is four of
+  the //e's 560 dots, and its value is the lo-res color number, rotated into the dot pattern on export). The export is
+  16 KB: the main page followed by the page for auxiliary RAM; the viewer
+  turns on 80 columns, copies the second page into aux RAM and then enables
+  hi-res, which the //e displays as double hi-res. A new `idePlatform` setting
+  sends it to the `apple2.enh` platform instead of the `apple2` one the system
+  id implies. The preset is renamed from "Apple ][" to "Apple //e".
+
 ### Fixed
+
+- **Apple //e (Double-Hires)** export wrote each pixel's lo-res color number as the
+  dot pattern, so every color but black and white came out wrong on the //e. The
+  dot pattern is the lo-res number rotated right by one bit (yellow 1101 is
+  1110, magenta 0001 is 1000), and the export now does that rotation.
 
 - Serpentine error diffusion no longer deposits error into pixels that were
   already scanned. On right-to-left rows the mirrored kernel offsets could

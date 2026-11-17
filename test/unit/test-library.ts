@@ -51,6 +51,43 @@ t.test("serpentine scan is opt-in and changes the error diffusion", async t => {
   t.end();
 });
 
+t.test("apple2.dblhires exports a main page and an aux page", async t => {
+  const W = 140, H = 192;
+  const res = dither(gradient(64, 48), 'apple2.dblhires', { diffuse: 0.5, ditherfn: kernels.FLOYD });
+  t.equal(res.width, W);
+  t.equal(res.height, H);
+  // a flat light green (lo-res color 12) is not one of the 6 hi-res colors
+  const green = { data: new Uint8Array(16 * 16 * 4).map((_, i) => [20, 245, 60, 255][i & 3]), width: 16, height: 16 };
+  t.ok(new Set(dither(green, 'apple2.dblhires').indexed).has(12), "uses the full 16-color palette");
+  const bin = exportNative(res.message, res.settings);
+  t.equal(bin.length, 0x4000, "main page followed by the aux page");
+  // decode the way the //e does: per line 40 columns of an aux byte then a main
+  // byte, 7 dots each (hi bit ignored), 4 dots per pixel, first dot = low bit
+  const decoded = new Uint32Array(W * H);
+  for (let y = 0; y < H; y++) {
+    const base = (y & 7) * 0x400 + ((y >> 3) & 7) * 0x80 + (y >> 6) * 0x28;
+    const dots: number[] = [];
+    for (let x = 0; x < 40; x++) {
+      for (const page of [0x2000, 0]) {
+        for (let b = 0; b < 7; b++) dots.push((bin[page + base + x] >> b) & 1);
+      }
+    }
+    for (let x = 0; x < W; x++) {
+      // the dot pattern is the lo-res color number rotated right by one bit
+      const nib = dots[x * 4] | (dots[x * 4 + 1] << 1) | (dots[x * 4 + 2] << 2) | (dots[x * 4 + 3] << 3);
+      decoded[y * W + x] = ((nib << 1) | (nib >> 3)) & 15;
+    }
+  }
+  t.same(decoded, res.indexed);
+  // lo-res yellow (13, 1101) must reach the screen as the dot pattern 1110, and
+  // the first pixel of a line lives in the low nibble of its aux byte
+  const yellow = { data: new Uint8Array(16 * 16 * 4).map((_, i) => [208, 221, 141, 255][i & 3]), width: 16, height: 16 };
+  const yres = dither(yellow, 'apple2.dblhires');
+  t.equal(yres.indexed[0], 13, "yellow is lo-res color 13");
+  t.equal(exportNative(yres.message, yres.settings)[0x2000] & 0x0f, 0b1110, "yellow is dot pattern 1110");
+  t.end();
+});
+
 t.test("createSystem validates input", async t => {
   t.throws(() => createSystem({ width: 0, height: 10, colors: 4 }));
   t.throws(() => createSystem({ width: 10, height: 10, colors: 1 }));
