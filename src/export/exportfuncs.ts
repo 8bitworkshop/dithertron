@@ -2138,30 +2138,37 @@ export function exportGenesisTiles(message: PixelsAvailableMessage, settings: Di
     ]);
 }
 
-// Amiga OCS native export:
-//   [color registers] [bitplane 0] [bitplane 1] ...
-// Color registers are 16-bit big-endian 0x0RGB words. Each bitplane is
-// width/8 bytes per row, rows top to bottom, leftmost pixel in the high bit.
+// Pack pixels into bitplanes, stored one whole plane after another. Each plane
+// is width/8 bytes per row, rows top to bottom, leftmost pixel in the high bit.
 // `value` maps a pixel's palette index to the bits stored across the planes.
-function encodeAmiga(img: PixelsAvailableMessage, colors: number, planes: number, value: (index: number) => number): Uint8Array {
+function encodeBitplanes(img: PixelsAvailableMessage, planes: number, value: (index: number) => number): Uint8Array {
     let rowBytes = img.width / 8;
-    let data = new Uint8Array(colors * 2 + planes * rowBytes * img.height);
-    for (let c = 0; c < colors; ++c) {
-        let rgb = img.pal[c] ?? 0;
-        let word = ((rgb & 0xff) >> 4 << 8) | (((rgb >> 8) & 0xff) >> 4 << 4) | (((rgb >> 16) & 0xff) >> 4);
-        data[c * 2] = word >> 8;
-        data[c * 2 + 1] = word & 0xff;
-    }
+    let data = new Uint8Array(planes * rowBytes * img.height);
     for (let y = 0; y < img.height; ++y) {
         for (let x = 0; x < img.width; ++x) {
             let v = value(img.indexed[y * img.width + x]);
             for (let p = 0; p < planes; ++p) {
-                let ofs = colors * 2 + p * rowBytes * img.height + y * rowBytes + (x >> 3);
+                let ofs = p * rowBytes * img.height + y * rowBytes + (x >> 3);
                 data[ofs] |= ((v >> p) & 1) << (7 - (x & 7));
             }
         }
     }
     return data;
+}
+
+// Amiga OCS native export:
+//   [color registers] [bitplane 0] [bitplane 1] ...
+// Color registers are 16-bit big-endian 0x0RGB words. See encodeBitplanes for
+// the plane layout and `value`.
+function encodeAmiga(img: PixelsAvailableMessage, colors: number, planes: number, value: (index: number) => number): Uint8Array {
+    let regs = new Uint8Array(colors * 2);
+    for (let c = 0; c < colors; ++c) {
+        let rgb = img.pal[c] ?? 0;
+        let word = ((rgb & 0xff) >> 4 << 8) | (((rgb >> 8) & 0xff) >> 4 << 4) | (((rgb >> 16) & 0xff) >> 4);
+        regs[c * 2] = word >> 8;
+        regs[c * 2 + 1] = word & 0xff;
+    }
+    return concatArrays([regs, encodeBitplanes(img, planes, value)]);
 }
 
 // 32 colors, 5 bitplanes.
@@ -2181,6 +2188,22 @@ export function exportAmiga4(img: PixelsAvailableMessage, settings: DithertronSe
 export function exportAmigaHAM6(img: PixelsAvailableMessage, settings: DithertronSettings): Uint8Array {
     const control = [0, 2, 3, 1];
     return encodeAmiga(img, 16, 6, (index) => (control[index >> 4] << 4) | (index & 15));
+}
+
+// NEC PC-98 16-color native export:
+//   [palette: 16 x 3 bytes] [plane 0] [plane 1] [plane 2] [plane 3]
+// Each palette entry is green, red, blue (0-15), the order of I/O ports AAh,
+// ACh and AEh (after writing the color number to A8h). The 32000-byte planes
+// go to A8000h, B0000h, B8000h and E0000h; plane 0 is bit 0 of the color number.
+export function exportPC98(img: PixelsAvailableMessage, settings: DithertronSettings): Uint8Array {
+    let palette = new Uint8Array(16 * 3);
+    for (let c = 0; c < 16; ++c) {
+        let rgb = img.pal[c] ?? 0;
+        palette[c * 3] = (rgb >> 12) & 15;     // green
+        palette[c * 3 + 1] = (rgb >> 4) & 15;  // red
+        palette[c * 3 + 2] = (rgb >> 20) & 15; // blue
+    }
+    return concatArrays([palette, encodeBitplanes(img, 4, (index) => index)]);
 }
 
 export function exportNES(img: PixelsAvailableMessage, settings: DithertronSettings): Uint8Array {

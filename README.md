@@ -260,6 +260,8 @@ previewed and/or downloaded as an image.
 * PC CGA (Mode 05h, bright) - 320 x 200, 4 colors
 * PC EGA (Mode 0Dh) - 320 x 200, 16 colors
 * PC EGA (Mode 10h) - 640 x 350, 16 out of 64 colors
+* NEC PC-88 (8 colors) - 640 x 200, 8 colors
+* NEC PC-98 (16 colors) - 640 x 400, 16 out of 4096 colors
 * Bally MCR-II - 256 x 240, 64 out of 4096 colors, 4 colors per 16x16 block
 * MC6847 (CG2, palette 0) - 128 x 64, 4 out of 4 colors
 * MC6847 (CG2, palette 1) - 128 x 64, 4 out of 4 colors

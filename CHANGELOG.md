@@ -7,6 +7,10 @@ All notable changes to Dithertron are documented here. Versions follow the
 
 ### Added
 
+- **NEC PC-98** (640 x 400, 16 out of 4096 colors) and **NEC PC-88** (640 x 200,
+  8 fixed colors), both with native export. The PC-98 file is a 48-byte palette
+  (green, red, blue per color) followed by four 32000-byte bitplanes; the PC-88
+  file is the blue, red and green planes, 16000 bytes each.
 - **Apple //e (Double-Hires)** now has a native export and an 8bitworkshop
   viewer. It stays 140 x 192 with any of 16 colors per pixel (a pixel is four of
   the //e's 560 dots, and its value is the lo-res color number, rotated into the dot pattern on export). The export is

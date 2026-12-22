@@ -313,6 +313,20 @@ export const AMIGA_WORKBENCH_20_RGB = [
 ];
 
 export const IIGS_COLOR_RGB = RGB_444;
+export const PC98_RGB = RGB_444;
+
+// PC-88 digital colors. The color number is one bit per VRAM plane:
+// bit 0 = blue, bit 1 = red, bit 2 = green.
+export const PC88_RGB = [
+    RGB(0x00, 0x00, 0x00), // black
+    RGB(0x00, 0x00, 0xff), // blue
+    RGB(0xff, 0x00, 0x00), // red
+    RGB(0xff, 0x00, 0xff), // magenta
+    RGB(0x00, 0xff, 0x00), // green
+    RGB(0x00, 0xff, 0xff), // cyan
+    RGB(0xff, 0xff, 0x00), // yellow
+    RGB(0xff, 0xff, 0xff), // white
+];
 export const GAMEGEAR_COLOR_RGB = RGB_444;
 export const NEOGEO_POCKET_COLOR_RGB = RGB_444;
 export const GENESIS_RGB = RGB_333;

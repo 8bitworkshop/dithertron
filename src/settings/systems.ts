@@ -941,6 +941,29 @@ export const SYSTEMS: (DithertronSettings | null)[] = [
         exportFormat: { bpp: 1, np: 4 },
     },
     {
+        id: 'pc88',
+        name: 'NEC PC-88 (8 colors)',
+        width: 640,
+        height: 200,
+        scaleX: 5 / 12, // 4:3 screen
+        conv: 'DitheringCanvas',
+        pal: palettes.PC88_RGB,
+        // blue, red, green planes (I/O ports 5Ch-5Eh select them at C000h)
+        toNative: 'exportFrameBuffer',
+        exportFormat: { bpp: 1, np: 3, brev: true },
+    },
+    {
+        id: 'pc98',
+        name: 'NEC PC-98 (16 colors)',
+        width: 640,
+        height: 400,
+        scaleX: 5 / 6, // 4:3 screen
+        conv: 'DitheringCanvas',
+        pal: palettes.PC98_RGB,
+        reduce: 16,
+        toNative: 'exportPC98',
+    },
+    {
         id: 'mcr2',
         name: 'Bally MCR-II',
         width: 32*8,
