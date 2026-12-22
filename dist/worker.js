@@ -65,6 +65,48 @@
       return r << 0 | g << 8 | b << 16;
     }
   };
+  var MAX_EXHAUSTIVE_COLORS = 4096;
+  var MIN_IMAGE_SEED_COUNT = 256;
+  var MIN_IMAGE_SEED_PALETTE = 65536;
+  var ColorPool = class {
+    constructor(colors, distfn) {
+      this.colors = colors;
+      this.distfn = distfn;
+      this.cells = [];
+      this.grid = colors.length > MAX_EXHAUSTIVE_COLORS;
+      if (this.grid) {
+        for (let i = 0; i < 512; i++) this.cells.push([]);
+        colors.forEach((rgb, i) => this.cells[this.cellOf(rgb)].push(i));
+      } else {
+        this.cells.push(range(0, colors.length));
+      }
+    }
+    cellOf(rgb) {
+      return this.grid ? rgb >> 5 & 7 | rgb >> 10 & 56 | rgb >> 15 & 448 : 0;
+    }
+    // palette indices in the target's cell and those touching it
+    near(rgb) {
+      if (!this.grid) return this.cells[0];
+      const cell = this.cellOf(rgb);
+      const r = cell & 7, g = cell >> 3 & 7, b = cell >> 6;
+      const lists = [];
+      for (let bb = Math.max(0, b - 1); bb <= Math.min(7, b + 1); bb++)
+        for (let gg = Math.max(0, g - 1); gg <= Math.min(7, g + 1); gg++)
+          for (let rr = Math.max(0, r - 1); rr <= Math.min(7, r + 1); rr++)
+            lists.push(this.cells[rr | gg << 3 | bb << 6]);
+      return lists.flat();
+    }
+    closest(rgb) {
+      let ind = getClosestRGB(rgb, this.near(rgb), this.colors, this.distfn);
+      if (ind < 0 && this.grid) ind = getClosestRGB(rgb, this.cells.flat(), this.colors, this.distfn);
+      return ind;
+    }
+    // leave a color out of later searches
+    remove(rgb) {
+      const cell = this.cellOf(rgb);
+      this.cells[cell] = this.cells[cell].filter((i) => this.colors[i] != rgb);
+    }
+  };
   function reducePaletteChoices(imageData, colors, count, diversity, distfn) {
     var histo = new Int32Array(colors.length);
     var err = new Int32Array(4);
@@ -74,8 +116,17 @@
     let decay = diversity * 0.25 + 0.65;
     var centroids = [];
     var inds = [];
+    const seedFromImage = count < colors.length && (count >= MIN_IMAGE_SEED_COUNT || colors.length >= MIN_IMAGE_SEED_PALETTE);
+    const seeds = seedFromImage ? new ColorPool(colors, distfn) : null;
     for (let i = 0; i < count; i++) {
-      inds.push(Math.floor(i * (colors.length - 1) / count));
+      if (seeds) {
+        let rgb = imageData[Math.floor((i + 0.5) * imageData.length / count)];
+        let ind = seeds.closest(rgb);
+        inds.push(ind);
+        seeds.remove(colors[ind]);
+      } else {
+        inds.push(Math.floor(i * (colors.length - 1) / count));
+      }
       centroids.push(new Centroid());
     }
     for (let iter = 0; iter < 10; iter++) {
@@ -99,22 +150,18 @@
         err[1] *= decay;
         err[2] *= decay;
       }
-      var allinds = range(0, colors.length);
+      var pool = new ColorPool(colors, distfn);
       var nchanged = 0;
       for (let i = 0; i < count; i++) {
         let cent = centroids[i];
         let current = colors[inds[i]];
-        let ind2 = getClosestRGB(cent.getAvgRGB(bias), allinds, colors, distfn);
+        let ind2 = pool.closest(cent.getAvgRGB(bias));
         let better = colors[ind2];
         if (better != current) {
           inds[i] = ind2;
           nchanged++;
         }
-        for (let j = 0; j < colors.length; j++) {
-          if (colors[j] == better) {
-            allinds[j] = -1;
-          }
-        }
+        pool.remove(better);
       }
       if (nchanged == 0) break;
     }
@@ -710,7 +757,7 @@
   var CGA_RGB_3 = [0, 11184640, 170, 11184810];
   var CGA_RGB_1H = [0, 5635925, 5592575, 5636095];
   var CGA_RGB_2H = [0, 16777045, 16733695, 16777215];
-  var CGA_RGB_3H = [0, 16776960, 5592575, 16777215];
+  var CGA_RGB_3H = [0, 16777045, 5592575, 16777215];
   var EGA_RGB = generateRGBPalette(2, 2, 2);
   var SMS_RGB = generateRGBPalette(2, 2, 2);
   var WILLIAMS_RGB = generateRGBPalette(3, 3, 2);
@@ -891,6 +938,7 @@
   var RGB_444 = generateRGBPalette(4, 4, 4);
   var RGB_555 = generateRGBPalette(5, 5, 5);
   var GAMEBOY_COLOR_RGB = RGB_555;
+  var VGA_RGB = generateRGBPalette(6, 6, 6);
   var AMIGA_OCS_COLOR_RGB = RGB_444;
   var AMIGA_WORKBENCH_13_RGB = [
     RGB(0, 85, 170),
@@ -913,6 +961,25 @@
     // blue
   ];
   var IIGS_COLOR_RGB = RGB_444;
+  var PC98_RGB = RGB_444;
+  var PC88_RGB = [
+    RGB(0, 0, 0),
+    // black
+    RGB(0, 0, 255),
+    // blue
+    RGB(255, 0, 0),
+    // red
+    RGB(255, 0, 255),
+    // magenta
+    RGB(0, 255, 0),
+    // green
+    RGB(0, 255, 255),
+    // cyan
+    RGB(255, 255, 0),
+    // yellow
+    RGB(255, 255, 255)
+    // white
+  ];
   var GAMEGEAR_COLOR_RGB = RGB_444;
   var NEOGEO_POCKET_COLOR_RGB = RGB_444;
   var GENESIS_RGB = RGB_333;
@@ -990,6 +1057,7 @@
   }
 
   // src/settings/systems.ts
+  var CGA_FORMAT = { bpp: 2, brev: true, yremap: [1, 80, 8192] };
   var SYSTEMS = [
     {
       id: "c64.multi",
@@ -1169,6 +1237,19 @@
       pal: AP2HIRES_RGB,
       block: { w: 7, h: 1, colors: 4 },
       toNative: "exportApple2HiresToHGR"
+    },
+    {
+      id: "apple2.dblhires",
+      name: "Apple //e (Double-Hires)",
+      width: 140,
+      height: 192,
+      scaleX: 2,
+      conv: "DitheringCanvas",
+      // pixel value = lo-res color number; the export rotates it into the DHR dot pattern
+      pal: AP2LORES_RGB,
+      // double hi-res needs the //e's 80 columns and auxiliary RAM
+      idePlatform: "apple2.enh",
+      toNative: "exportApple2DblHiresToDHR"
     },
     {
       id: "atari8.d",
@@ -1841,8 +1922,7 @@
       scaleX: 1.75,
       conv: "DitheringCanvas",
       pal: AP2LORES_RGB,
-      toNative: "exportFrameBuffer",
-      exportFormat: { bpp: 4 }
+      toNative: "exportApple2Lores"
     },
     {
       id: "x86.cga.04h.1",
@@ -1853,7 +1933,7 @@
       conv: "DitheringCanvas",
       pal: CGA_RGB_1,
       toNative: "exportFrameBuffer",
-      exportFormat: { bpp: 1, np: 2 }
+      exportFormat: CGA_FORMAT
     },
     {
       id: "x86.cga.04h.1B",
@@ -1864,7 +1944,7 @@
       conv: "DitheringCanvas",
       pal: CGA_RGB_1H,
       toNative: "exportFrameBuffer",
-      exportFormat: { bpp: 1, np: 2 }
+      exportFormat: CGA_FORMAT
     },
     {
       id: "x86.cga.04h.2",
@@ -1875,7 +1955,7 @@
       conv: "DitheringCanvas",
       pal: CGA_RGB_2,
       toNative: "exportFrameBuffer",
-      exportFormat: { bpp: 1, np: 2 }
+      exportFormat: CGA_FORMAT
     },
     {
       id: "x86.cga.04h.2B",
@@ -1886,7 +1966,7 @@
       conv: "DitheringCanvas",
       pal: CGA_RGB_2H,
       toNative: "exportFrameBuffer",
-      exportFormat: { bpp: 1, np: 2 }
+      exportFormat: CGA_FORMAT
     },
     {
       id: "x86.cga.05h",
@@ -1897,7 +1977,7 @@
       conv: "DitheringCanvas",
       pal: CGA_RGB_3,
       toNative: "exportFrameBuffer",
-      exportFormat: { bpp: 1, np: 2 }
+      exportFormat: CGA_FORMAT
     },
     {
       id: "x86.cga.05h.B",
@@ -1908,7 +1988,7 @@
       conv: "DitheringCanvas",
       pal: CGA_RGB_3H,
       toNative: "exportFrameBuffer",
-      exportFormat: { bpp: 1, np: 2 }
+      exportFormat: CGA_FORMAT
     },
     {
       id: "x86.ega.0dh",
@@ -1919,7 +1999,7 @@
       conv: "DitheringCanvas",
       pal: CGA_RGB,
       toNative: "exportFrameBuffer",
-      exportFormat: { bpp: 1, np: 4 }
+      exportFormat: { bpp: 1, np: 4, brev: true }
     },
     {
       id: "x86.ega.10h",
@@ -1930,8 +2010,55 @@
       conv: "DitheringCanvas",
       pal: EGA_RGB,
       reduce: 16,
+      toNative: "exportEGA"
+    },
+    {
+      id: "x86.vga.13h",
+      name: "PC VGA (Mode 13h)",
+      width: 320,
+      height: 200,
+      scaleX: 5 / 6,
+      // 4:3 screen
+      conv: "DitheringCanvas",
+      pal: VGA_RGB,
+      reduce: 256,
+      toNative: "exportVGA"
+    },
+    {
+      id: "x86.vga.12h",
+      name: "PC VGA (Mode 12h)",
+      width: 640,
+      height: 480,
+      scaleX: 1,
+      conv: "DitheringCanvas",
+      pal: VGA_RGB,
+      reduce: 16,
+      toNative: "exportVGA"
+    },
+    {
+      id: "pc88",
+      name: "NEC PC-88 (8 colors)",
+      width: 640,
+      height: 200,
+      scaleX: 5 / 12,
+      // 4:3 screen
+      conv: "DitheringCanvas",
+      pal: PC88_RGB,
+      // blue, red, green planes (I/O ports 5Ch-5Eh select them at C000h)
       toNative: "exportFrameBuffer",
-      exportFormat: { bpp: 1, np: 4 }
+      exportFormat: { bpp: 1, np: 3, brev: true }
+    },
+    {
+      id: "pc98",
+      name: "NEC PC-98 (16 colors)",
+      width: 640,
+      height: 400,
+      scaleX: 5 / 6,
+      // 4:3 screen
+      conv: "DitheringCanvas",
+      pal: PC98_RGB,
+      reduce: 16,
+      toNative: "exportPC98"
     },
     {
       id: "mcr2",
@@ -2167,15 +2294,6 @@
       scaleX: 2,
       conv: "DitheringCanvas",
       pal: TELETEXT_RGB
-    },
-    {
-      id: "apple2.dblhires",
-      name: "Apple ][ (Double-Hires)",
-      width: 140,
-      height: 192,
-      scaleX: 2,
-      conv: "DitheringCanvas",
-      pal: AP2LORES_RGB
     },
     {
       id: "appleiigs.320.16",
