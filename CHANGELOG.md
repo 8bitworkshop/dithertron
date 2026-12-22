@@ -5,6 +5,8 @@ All notable changes to Dithertron are documented here. Versions follow the
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-22
+
 ### Added
 
 - **PC VGA (Mode 13h)** (320 x 200, 256 colors) and **PC VGA (Mode 12h)**
