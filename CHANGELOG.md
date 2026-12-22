@@ -22,6 +22,18 @@ All notable changes to Dithertron are documented here. Versions follow the
 
 ### Fixed
 
+- **PC CGA** native exports now match video memory: four packed 2-bit pixels per
+  byte with the leftmost in the high bits, even scanlines first and odd
+  scanlines at offset 2000h (16192 bytes). They were written as two bitplanes.
+- **PC EGA** native exports had the 8 pixels in each byte reversed; the leftmost
+  pixel is now the high bit.
+- **PC EGA (Mode 10h)** export now starts with the 16 palette register values;
+  before, the file did not say which 16 of the 64 colors it used. Its palette
+  can also be edited in the UI now.
+- **PC CGA (Mode 05h, bright)** used the wrong shade of light cyan (#00FFFF
+  instead of #55FFFF).
+- **Apple ][ (Lores)** export is now the 1 KB page for $400: two stacked pixels
+  per byte with interleaved rows. It was packed side by side in linear order.
 - **Apple //e (Double-Hires)** export wrote each pixel's lo-res color number as the
   dot pattern, so every color but black and white came out wrong on the //e. The
   dot pattern is the lo-res number rotated right by one bit (yellow 1101 is

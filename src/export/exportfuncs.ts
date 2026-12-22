@@ -94,12 +94,34 @@ export function exportFrameBuffer(img: PixelsAvailableMessage, settings: Dithert
     return new Uint8Array(convertImagesToWords([img.indexed], fmt));
 }
 
+// Offset of a 40-byte text row (0-23) in an Apple II text/lo-res page. Hi-res
+// pages interleave their groups of 8 scanlines the same way.
+function apple2TextRowOffset(row: number): number {
+    return (row & 7) * 0x80 + (row >> 3) * 0x28;
+}
+
+// Apple II lo-res: 40 x 48, as the 1 KB page loaded at $400. Each byte holds two
+// stacked pixels, the upper one in the low nibble. The 8 unused bytes after every
+// third row ("screen holes") are zero.
+export function exportApple2Lores(img: PixelsAvailableMessage, settings: DithertronSettings): Uint8Array {
+    runtime_assert(img.width == 40 && img.height == 48, "lo-res expects 40x48");
+    var data = new Uint8Array(0x400);
+    for (var y = 0; y < img.height; y++) {
+        var lineofs = apple2TextRowOffset(y >> 1);
+        for (var x = 0; x < img.width; x++) {
+            var col = img.indexed[y * img.width + x] & 0xf;
+            data[lineofs + x] |= (y & 1) ? col << 4 : col;
+        }
+    }
+    return data;
+}
+
 export function exportApple2HiresToHGR(img: PixelsAvailableMessage, settings: DithertronSettings): Uint8Array {
     // TODO: handle other dimensions
     var data = new Uint8Array(0x2000);
     var srcofs = 0;
     for (var y = 0; y < img.height; y++) {
-        var destofs = (y & 7) * 0x400 + ((y >> 3) & 7) * 0x80 + (y >> 6) * 0x28;
+        var destofs = (y & 7) * 0x400 + apple2TextRowOffset(y >> 3);
         for (var x = 0; x < img.width; x += 7) {
             var z = 0;
             var hibit = 0;
@@ -131,7 +153,7 @@ export function exportApple2DblHiresToDHR(img: PixelsAvailableMessage, settings:
     var data = new Uint8Array(0x4000);
     var srcofs = 0;
     for (var y = 0; y < img.height; y++) {
-        var lineofs = (y & 7) * 0x400 + ((y >> 3) & 7) * 0x80 + (y >> 6) * 0x28;
+        var lineofs = (y & 7) * 0x400 + apple2TextRowOffset(y >> 3);
         for (var x = 0; x < img.width; x++) {
             var lores = img.indexed[srcofs++] & 0xf; // AP2LORES_RGB index
             var col = ((lores >> 1) | (lores << 3)) & 0xf; // DHR dot pattern
@@ -2188,6 +2210,23 @@ export function exportAmiga4(img: PixelsAvailableMessage, settings: DithertronSe
 export function exportAmigaHAM6(img: PixelsAvailableMessage, settings: DithertronSettings): Uint8Array {
     const control = [0, 2, 3, 1];
     return encodeAmiga(img, 16, 6, (index) => (control[index >> 4] << 4) | (index & 15));
+}
+
+// PC EGA native export for modes that pick 16 of the 64 colors:
+//   [palette: 16 bytes] [plane 0] [plane 1] [plane 2] [plane 3]
+// The palette bytes are attribute controller registers 0-15, in the 00rgbRGB
+// format that INT 10h AX=1000h takes: bits 0-2 are the 2/3 intensity blue, green
+// and red, bits 3-5 the 1/3 intensity ones.
+export function exportEGA(img: PixelsAvailableMessage, settings: DithertronSettings): Uint8Array {
+    let palette = new Uint8Array(16);
+    for (let c = 0; c < 16; ++c) {
+        let rgb = img.pal[c] ?? 0;
+        // 2-bit levels in register bit order: blue, green, red
+        [rgb >> 22, rgb >> 14, rgb >> 6].forEach((level, i) => {
+            palette[c] |= (((level >> 1) & 1) << i) | ((level & 1) << (i + 3));
+        });
+    }
+    return concatArrays([palette, encodeBitplanes(img, 4, (index) => index)]);
 }
 
 // NEC PC-98 16-color native export:

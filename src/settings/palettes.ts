@@ -161,7 +161,7 @@ export const CGA_RGB_2 = [0x000000, 0xAAAA00, 0xAA00AA, 0xAAAAAA];
 export const CGA_RGB_3 = [0x000000, 0xAAAA00, 0x0000AA, 0xAAAAAA];
 export const CGA_RGB_1H = [0x000000, 0x55FF55, 0x5555FF, 0x55FFFF];
 export const CGA_RGB_2H = [0x000000, 0xFFFF55, 0xFF55FF, 0xFFFFFF];
-export const CGA_RGB_3H = [0x000000, 0xFFFF00, 0x5555FF, 0xFFFFFF];
+export const CGA_RGB_3H = [0x000000, 0xFFFF55, 0x5555FF, 0xFFFFFF];
 // EGA/MCGA 64-color palette (2 bits per channel). Mode 10h shows 16 of these.
 export const EGA_RGB = generateRGBPalette(2, 2, 2);
 export const SMS_RGB = generateRGBPalette(2, 2, 2);

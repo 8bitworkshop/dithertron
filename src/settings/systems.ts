@@ -1,5 +1,9 @@
-import { DithertronSettings } from "../common/types.js";
+import { DithertronSettings, PixelEditorImageFormat } from "../common/types.js";
 import * as palettes from "./palettes.js";
+
+// CGA modes 04h/05h as laid out at B800h: 4 packed pixels per byte, leftmost in
+// the high bits, even scanlines at offset 0 and odd scanlines at 2000h.
+const CGA_FORMAT: PixelEditorImageFormat = { bpp: 2, brev: true, yremap: [1, 80, 0x2000] };
 
 export const SYSTEMS: (DithertronSettings | null)[] = [
     {
@@ -848,8 +852,7 @@ export const SYSTEMS: (DithertronSettings | null)[] = [
         scaleX: 1.75,
         conv: 'DitheringCanvas',
         pal: palettes.AP2LORES_RGB,
-        toNative: 'exportFrameBuffer',
-        exportFormat: { bpp: 4 },
+        toNative: 'exportApple2Lores',
     },
     {
         id: 'x86.cga.04h.1',
@@ -860,7 +863,7 @@ export const SYSTEMS: (DithertronSettings | null)[] = [
         conv: 'DitheringCanvas',
         pal: palettes.CGA_RGB_1,
         toNative: 'exportFrameBuffer',
-        exportFormat: { bpp: 1, np: 2 },
+        exportFormat: CGA_FORMAT,
     },
     {
         id: 'x86.cga.04h.1B',
@@ -871,7 +874,7 @@ export const SYSTEMS: (DithertronSettings | null)[] = [
         conv: 'DitheringCanvas',
         pal: palettes.CGA_RGB_1H,
         toNative: 'exportFrameBuffer',
-        exportFormat: { bpp: 1, np: 2 },
+        exportFormat: CGA_FORMAT,
     },
     {
         id: 'x86.cga.04h.2',
@@ -882,7 +885,7 @@ export const SYSTEMS: (DithertronSettings | null)[] = [
         conv: 'DitheringCanvas',
         pal: palettes.CGA_RGB_2,
         toNative: 'exportFrameBuffer',
-        exportFormat: { bpp: 1, np: 2 },
+        exportFormat: CGA_FORMAT,
     },
     {
         id: 'x86.cga.04h.2B',
@@ -893,7 +896,7 @@ export const SYSTEMS: (DithertronSettings | null)[] = [
         conv: 'DitheringCanvas',
         pal: palettes.CGA_RGB_2H,
         toNative: 'exportFrameBuffer',
-        exportFormat: { bpp: 1, np: 2 },
+        exportFormat: CGA_FORMAT,
     },
     {
         id: 'x86.cga.05h',
@@ -904,7 +907,7 @@ export const SYSTEMS: (DithertronSettings | null)[] = [
         conv: 'DitheringCanvas',
         pal: palettes.CGA_RGB_3,
         toNative: 'exportFrameBuffer',
-        exportFormat: { bpp: 1, np: 2 },
+        exportFormat: CGA_FORMAT,
     },
     {
         id: 'x86.cga.05h.B',
@@ -915,7 +918,7 @@ export const SYSTEMS: (DithertronSettings | null)[] = [
         conv: 'DitheringCanvas',
         pal: palettes.CGA_RGB_3H,
         toNative: 'exportFrameBuffer',
-        exportFormat: { bpp: 1, np: 2 },
+        exportFormat: CGA_FORMAT,
     },
     {
         id: 'x86.ega.0dh',
@@ -926,7 +929,7 @@ export const SYSTEMS: (DithertronSettings | null)[] = [
         conv: 'DitheringCanvas',
         pal: palettes.CGA_RGB,
         toNative: 'exportFrameBuffer',
-        exportFormat: { bpp: 1, np: 4 },
+        exportFormat: { bpp: 1, np: 4, brev: true },
     },
     {
         id: 'x86.ega.10h',
@@ -937,8 +940,7 @@ export const SYSTEMS: (DithertronSettings | null)[] = [
         conv: 'DitheringCanvas',
         pal: palettes.EGA_RGB,
         reduce: 16,
-        toNative: 'exportFrameBuffer',
-        exportFormat: { bpp: 1, np: 4 },
+        toNative: 'exportEGA',
     },
     {
         id: 'pc88',
