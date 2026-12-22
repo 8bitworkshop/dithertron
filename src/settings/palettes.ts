@@ -295,6 +295,7 @@ export const RGB_333 = generateRGBPalette(3, 3, 3);
 export const RGB_444 = generateRGBPalette(4, 4, 4);
 export const RGB_555 = generateRGBPalette(5, 5, 5);
 export const GAMEBOY_COLOR_RGB = RGB_555;
+export const VGA_RGB = generateRGBPalette(6, 6, 6); // 18-bit DAC
 export const AMIGA_OCS_COLOR_RGB = RGB_444;
 
 // Default Workbench palettes: 4 colors (2 bitplanes).

@@ -25,6 +25,58 @@ export class Centroid {
     }
 }
 
+// Larger palettes than this are too slow to search in full for every centroid.
+const MAX_EXHAUSTIVE_COLORS = 4096;
+
+// Evenly spaced indices of an RGB palette are nearly all the same red. When
+// picking this many colors, or from a palette this large, many of them would
+// never be used, so start from the image's own colors instead.
+const MIN_IMAGE_SEED_COUNT = 256;
+const MIN_IMAGE_SEED_PALETTE = 65536;
+
+// The palette colors not chosen yet. Large palettes are split into an 8x8x8
+// grid of RGB cells, so that a search only has to look at the colors near the
+// target. This works best if a large palette covers the RGB cube evenly.
+class ColorPool {
+    private cells: number[][] = [];
+    private grid: boolean;
+    constructor(private colors: Uint32Array, private distfn: RGBDistanceFunction) {
+        this.grid = colors.length > MAX_EXHAUSTIVE_COLORS;
+        if (this.grid) {
+            for (let i=0; i<512; i++) this.cells.push([]);
+            colors.forEach((rgb, i) => this.cells[this.cellOf(rgb)].push(i));
+        } else {
+            this.cells.push(range(0, colors.length));
+        }
+    }
+    private cellOf(rgb: number) {
+        return this.grid ? ((rgb >> 5) & 7) | ((rgb >> 10) & 0x38) | ((rgb >> 15) & 0x1c0) : 0;
+    }
+    // palette indices in the target's cell and those touching it
+    private near(rgb: number): number[] {
+        if (!this.grid) return this.cells[0];
+        const cell = this.cellOf(rgb);
+        const r = cell & 7, g = (cell >> 3) & 7, b = cell >> 6;
+        const lists: number[][] = [];
+        for (let bb=Math.max(0, b-1); bb<=Math.min(7, b+1); bb++)
+            for (let gg=Math.max(0, g-1); gg<=Math.min(7, g+1); gg++)
+                for (let rr=Math.max(0, r-1); rr<=Math.min(7, r+1); rr++)
+                    lists.push(this.cells[rr | (gg << 3) | (bb << 6)]);
+        return lists.flat();
+    }
+    closest(rgb: number): number {
+        let ind = getClosestRGB(rgb, this.near(rgb), this.colors, this.distfn);
+        // nothing left nearby? look everywhere
+        if (ind < 0 && this.grid) ind = getClosestRGB(rgb, this.cells.flat(), this.colors, this.distfn);
+        return ind;
+    }
+    // leave a color out of later searches
+    remove(rgb: number) {
+        const cell = this.cellOf(rgb);
+        this.cells[cell] = this.cells[cell].filter((i) => this.colors[i] != rgb);
+    }
+}
+
 export function reducePaletteChoices(
     imageData: Uint32Array, 
     colors: Uint32Array, 
@@ -41,8 +93,19 @@ export function reducePaletteChoices(
     // choose initial centroids from palette
     var centroids : Centroid[] = [];
     var inds : number[] = [];
+    const seedFromImage = count < colors.length
+        && (count >= MIN_IMAGE_SEED_COUNT || colors.length >= MIN_IMAGE_SEED_PALETTE);
+    const seeds = seedFromImage ? new ColorPool(colors, distfn) : null;
     for (let i=0; i<count; i++) {
-        inds.push(Math.floor(i * (colors.length-1) / count));
+        if (seeds) {
+            // use pixels spread over the image
+            let rgb = imageData[Math.floor((i + 0.5) * imageData.length / count)];
+            let ind = seeds.closest(rgb);
+            inds.push(ind);
+            seeds.remove(colors[ind]);
+        } else {
+            inds.push(Math.floor(i * (colors.length-1) / count));
+        }
         centroids.push(new Centroid());
     }
     // iterate over the frame a max. number of items
@@ -69,13 +132,13 @@ export function reducePaletteChoices(
             err[2] *= decay;
         }
         // move colors if the new one is better
-        var allinds = range(0, colors.length);
+        var pool = new ColorPool(colors, distfn);
         var nchanged = 0;
         for (let i=0; i<count; i++) {
             // find closest palette color to centroid mean
             let cent = centroids[i];
             let current = colors[inds[i]];
-            let ind2 = getClosestRGB(cent.getAvgRGB(bias), allinds, colors, distfn);
+            let ind2 = pool.closest(cent.getAvgRGB(bias));
             let better = colors[ind2];
             // if it's different, update the color
             if (better != current) {
@@ -84,9 +147,7 @@ export function reducePaletteChoices(
                 //console.log(iter, i, inds[i], ind2, score);
             }
             // don't use this color again
-            for (let j=0; j<colors.length; j++) {
-                if (colors[j] == better) { allinds[j] = -1; }
-            }
+            pool.remove(better);
         }
         if (nchanged == 0) break;
     }

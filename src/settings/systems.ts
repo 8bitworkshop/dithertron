@@ -943,6 +943,28 @@ export const SYSTEMS: (DithertronSettings | null)[] = [
         toNative: 'exportEGA',
     },
     {
+        id: 'x86.vga.13h',
+        name: 'PC VGA (Mode 13h)',
+        width: 320,
+        height: 200,
+        scaleX: 5 / 6, // 4:3 screen
+        conv: 'DitheringCanvas',
+        pal: palettes.VGA_RGB,
+        reduce: 256,
+        toNative: 'exportVGA',
+    },
+    {
+        id: 'x86.vga.12h',
+        name: 'PC VGA (Mode 12h)',
+        width: 640,
+        height: 480,
+        scaleX: 1,
+        conv: 'DitheringCanvas',
+        pal: palettes.VGA_RGB,
+        reduce: 16,
+        toNative: 'exportVGA',
+    },
+    {
         id: 'pc88',
         name: 'NEC PC-88 (8 colors)',
         width: 640,

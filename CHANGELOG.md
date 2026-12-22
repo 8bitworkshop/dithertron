@@ -7,6 +7,10 @@ All notable changes to Dithertron are documented here. Versions follow the
 
 ### Added
 
+- **PC VGA (Mode 13h)** (320 x 200, 256 colors) and **PC VGA (Mode 12h)**
+  (640 x 480, 16 colors), both choosing from the 262,144 colors of the 18-bit
+  DAC. Native exports start with the DAC palette (red, green, blue, 0-63),
+  followed by one byte per pixel for mode 13h or four bitplanes for mode 12h.
 - **NEC PC-98** (640 x 400, 16 out of 4096 colors) and **NEC PC-88** (640 x 200,
   8 fixed colors), both with native export. The PC-98 file is a 48-byte palette
   (green, red, blue per color) followed by four 32000-byte bitplanes; the PC-88
@@ -22,6 +26,9 @@ All notable changes to Dithertron are documented here. Versions follow the
 
 ### Fixed
 
+- **SNES (8bpp and Mode 7)** and **Commander X16 (Lores)** make better use of
+  their 256 colors. The palette search now starts from colors in the image; it
+  used to leave many of the 256 unused.
 - **PC CGA** native exports now match video memory: four packed 2-bit pixels per
   byte with the leftmost in the high bits, even scanlines first and odd
   scanlines at offset 2000h (16192 bytes). They were written as two bitplanes.

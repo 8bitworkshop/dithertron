@@ -2212,6 +2212,18 @@ export function exportAmigaHAM6(img: PixelsAvailableMessage, settings: Dithertro
     return encodeAmiga(img, 16, 6, (index) => (control[index >> 4] << 4) | (index & 15));
 }
 
+// Palette as 3 bytes per color. `shifts` gives the position of each component in
+// the packed RGB value, in output order; `mask` its size.
+function encodePalette(pal: ArrayLike<number>, count: number, shifts: number[], mask: number): Uint8Array {
+    let palette = new Uint8Array(count * shifts.length);
+    for (let c = 0; c < count; ++c) {
+        shifts.forEach((shift, i) => {
+            palette[c * shifts.length + i] = ((pal[c] ?? 0) >> shift) & mask;
+        });
+    }
+    return palette;
+}
+
 // PC EGA native export for modes that pick 16 of the 64 colors:
 //   [palette: 16 bytes] [plane 0] [plane 1] [plane 2] [plane 3]
 // The palette bytes are attribute controller registers 0-15, in the 00rgbRGB
@@ -2229,19 +2241,27 @@ export function exportEGA(img: PixelsAvailableMessage, settings: DithertronSetti
     return concatArrays([palette, encodeBitplanes(img, 4, (index) => index)]);
 }
 
+// PC VGA native export: palette, then pixels.
+// The palette is red, green, blue (0-63) for each color, as written to port 3C9h
+// after setting port 3C8h to 0. 256-color modes have one byte per pixel (mode
+// 13h can be copied to A0000h); 16-color modes have four bitplanes like the EGA.
+// Mode 12h goes through the attribute controller, whose BIOS defaults don't map
+// color N to DAC entry N: set its registers 0-15 to 0-15 first.
+export function exportVGA(img: PixelsAvailableMessage, settings: DithertronSettings): Uint8Array {
+    let colors = settings.reduce!;
+    return concatArrays([
+        encodePalette(img.pal, colors, [2, 10, 18], 63),
+        colors > 16 ? Uint8Array.from(img.indexed) : encodeBitplanes(img, 4, (index) => index),
+    ]);
+}
+
 // NEC PC-98 16-color native export:
 //   [palette: 16 x 3 bytes] [plane 0] [plane 1] [plane 2] [plane 3]
 // Each palette entry is green, red, blue (0-15), the order of I/O ports AAh,
 // ACh and AEh (after writing the color number to A8h). The 32000-byte planes
 // go to A8000h, B0000h, B8000h and E0000h; plane 0 is bit 0 of the color number.
 export function exportPC98(img: PixelsAvailableMessage, settings: DithertronSettings): Uint8Array {
-    let palette = new Uint8Array(16 * 3);
-    for (let c = 0; c < 16; ++c) {
-        let rgb = img.pal[c] ?? 0;
-        palette[c * 3] = (rgb >> 12) & 15;     // green
-        palette[c * 3 + 1] = (rgb >> 4) & 15;  // red
-        palette[c * 3 + 2] = (rgb >> 20) & 15; // blue
-    }
+    let palette = encodePalette(img.pal, 16, [12, 4, 20], 15);
     return concatArrays([palette, encodeBitplanes(img, 4, (index) => index)]);
 }
 

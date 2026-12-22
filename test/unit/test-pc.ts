@@ -1,7 +1,8 @@
 import t from 'tap';
 import { exportNative } from '../../src/api.js';
 import { SYSTEMS } from '../../src/settings/systems.js';
-import { CGA_RGB } from '../../src/settings/palettes.js';
+import { getClosestRGB, getRGBAErrorPerceptual, reducePalette } from '../../src/common/color.js';
+import { CGA_RGB, VGA_RGB } from '../../src/settings/palettes.js';
 import { DithertronSettings, PixelsAvailableMessage } from '../../src/common/types.js';
 
 const systems = (prefix: string) => SYSTEMS.filter((s): s is DithertronSettings => !!s?.id.startsWith(prefix));
@@ -10,7 +11,7 @@ const systems = (prefix: string) => SYSTEMS.filter((s): s is DithertronSettings 
 function testImage(sys: DithertronSettings, colors: number): PixelsAvailableMessage {
     const { width, height } = sys;
     const indexed = new Uint32Array(width * height);
-    for (let i = 0; i < indexed.length; i++) indexed[i] = ((i * 7919) >> 3) % colors;
+    for (let i = 0; i < indexed.length; i++) indexed[i] = ((i * 7919) >>> 3) % colors;
     return { img: indexed, width, height, pal: new Uint32Array(sys.pal), indexed, content: null, final: true };
 }
 
@@ -63,4 +64,40 @@ t.test('ega mode 10h palette registers', async t => {
     img.pal = new Uint32Array(CGA_RGB);
     t.same([...exportNative(img, sys)!.subarray(0, 16)],
         [0, 1, 2, 3, 4, 5, 0x14, 7, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f]);
+});
+
+t.test('vga exports start with the DAC palette', async t => {
+    for (const sys of systems('x86.vga.')) {
+        const colors = sys.reduce!, { width, height } = sys;
+        const img = testImage(sys, colors);
+        // every 6-bit level, different for each component
+        const levels = Array.from({ length: colors }, (_, c) => [c & 63, (c * 5 + 1) & 63, (c * 11 + 2) & 63]);
+        img.pal = new Uint32Array(levels.map(([r, g, b]) => VGA_RGB[r | (g << 6) | (b << 12)]));
+        const file = exportNative(img, sys)!;
+        t.same([...file.subarray(0, colors * 3)], levels.flat(), `${sys.id}: red, green, blue 0-63`);
+        const out = file.subarray(colors * 3);
+        const planar = colors === 16, rowBytes = width / 8;
+        t.equal(out.length, planar ? 4 * rowBytes * height : width * height, `${sys.id}: size`);
+        const read = (x: number, y: number) => {
+            if (!planar) return out[y * width + x];
+            let v = 0;
+            for (let p = 0; p < 4; p++)
+                v |= ((out[(p * height + y) * rowBytes + (x >> 3)] >> (7 - (x & 7))) & 1) << p;
+            return v;
+        };
+        t.equal(countBad(img, read), 0, `${sys.id}: pixels`);
+    }
+});
+
+t.test('reducing the vga palette picks distinct, close colors', async t => {
+    // a gradient with far more than 256 colors
+    const src = Uint32Array.from({ length: 64000 }, (_, i) =>
+        (i % 320 * 255 / 319 & 255) | ((i / 320 * 255 / 199 & 255) << 8) | (128 << 16));
+    const pal = reducePalette(src, new Uint32Array(VGA_RGB), 256, 1, getRGBAErrorPerceptual);
+    t.equal(new Set(pal).size, 256, 'no duplicates');
+    const dac = new Set(VGA_RGB);
+    t.ok(pal.every((rgb) => dac.has(rgb)), 'all are DAC colors');
+    const all = [...pal.keys()];
+    const total = src.reduce((sum, rgb) => sum + getRGBAErrorPerceptual(rgb, pal[getClosestRGB(rgb, all, pal, getRGBAErrorPerceptual)]), 0);
+    t.ok(total / src.length < 32, `mean error ${total / src.length}`);
 });
