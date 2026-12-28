@@ -50,3 +50,10 @@ export function runtime_assert(condition: boolean, message?: any): void {
     else
         console.assert(condition, message);
 }
+
+// Removes only the last ".ext" so names like "photo.v1.jpg" or
+// "Screen Shot 12.30.45.png" keep their dots. Falls back to "image".
+export function stripExtension(name: string): string {
+    var i = name.lastIndexOf('.');
+    return (i >= 0 ? name.substring(0, i) : name) || "image";
+}
