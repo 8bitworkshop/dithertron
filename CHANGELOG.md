@@ -5,6 +5,11 @@ All notable changes to Dithertron are documented here. Versions follow the
 
 ## [Unreleased]
 
+### Fixed
+
+- Downloaded file names keep dots that are part of the image name. Only the
+  last extension is removed, so `photo.v1.jpg` no longer becomes `photo`.
+
 ## [1.4.2] - 2026-12-22
 
 ### Added

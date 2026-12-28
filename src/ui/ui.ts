@@ -12,6 +12,7 @@ import localforage from 'localforage';
 import { EXAMPLE_IMAGES } from "./sampleimages.js";
 import { TextOverlay } from "./textoverlay.js";
 import { pngWithPixelAspect } from "../common/png.js";
+import { stripExtension } from "../common/util.js";
 
 var cropper : Cropper;
 
@@ -431,7 +432,7 @@ function setTargetSystem(sys: DithertronSettings) {
 
 function getFilenamePrefix() {
     var fn = filenameLoaded || "image";
-    try { fn = fn.split('.').shift() || "image"; } catch (e) { } // remove extension
+    try { fn = stripExtension(fn); } catch (e) { } // remove extension
     return fn + "-" + dithertron.settings.id;
 }
 
